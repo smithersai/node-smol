@@ -229,7 +229,6 @@ export function createPrebuiltApi(config: PrebuiltConfig): PrebuiltApi {
       const checksumResult = await verifyReleaseChecksum({
         assetName,
         filePath: downloadedArchive,
-        tempDir: path.join(packageRoot, 'build', 'temp'),
         tool: name,
       })
       if (!checksumResult.valid) {
