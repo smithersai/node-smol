@@ -13,32 +13,47 @@ references through a `.node` addon or a narrow `node:smol-*` builtin contract.
 
 ## Install
 
-**There are no releases yet** — this repo has published zero GitHub releases,
-so there is nothing to download today. Once the first release is cut, binaries
-will ship as GitHub release assets:
+Use Node.js 24 or later and pnpm 11.0.5 or newer within the 11.x series.
+Run the workspace setup from the repository root before using the build scripts.
 
 ```sh
-# Not functional yet: SocketDev/node-smol has no releases (checked 2026-07-28).
-gh release download --repo SocketDev/node-smol
+pnpm install
 ```
 
-Until then, the build lane is `scripts/repo/build.mts`:
+### Build the binary
+
+Follow the [builder guide](packages/node-smol-builder/README.md#build) to
+initialize the upstream submodules and prepare the native toolchain. You need
+CMake, Ninja, Python 3.11 or later and a C++17 compiler. Then run a clean
+development build from the repository root.
 
 ```sh
-node scripts/repo/build.mts --dry-run          # print the exact build plan
-node scripts/repo/build.mts                    # bake the compile-environment image
-node scripts/repo/build.mts --target binary    # fails loud: the binary lane is not ported yet
+pnpm --filter node-smol-builder run clean
+pnpm --filter node-smol-builder run build
 ```
 
-Release assembly lives in `scripts/repo/release.mts` (dry-run by default;
-`--publish` cuts a draft release via `gh release create --draft`).
+### Preview or build the Docker image
+
+The root script builds the compile environment. Its `--target binary` option
+only prints directions to the workspace builder. The dry run prints the plan
+without starting Docker. Building the image requires Docker with Buildx and
+access to the base image.
+
+```sh
+node scripts/repo/build.mts --dry-run
+node scripts/repo/build.mts --target base
+```
+
+Release assembly is a separate step. `scripts/repo/release.mts` previews
+the release by default.
 
 ## Usage
 
-Run the downloaded binary in place of `node`:
+Run the executable shown as `Final` in the build summary. This example checks
+the version after a local development build on an Apple silicon Mac.
 
 ```sh
-./node-smol --version
+./packages/node-smol-builder/build/dev/darwin-arm64/out/Final/node/node --version
 ```
 
 ### Upstream contracts

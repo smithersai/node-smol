@@ -6,26 +6,38 @@ Targets SEA (Single Executable Application) production use. Built `--without-ama
 
 ## Build
 
-```bash
-pnpm --filter node-smol-builder run clean && \
-  pnpm --filter node-smol-builder run build        # dev build (30–60min clean)
-pnpm --filter node-smol-builder run clean && \
-  pnpm --filter node-smol-builder run build --prod # production build with LTO
-```
+Start with the [workspace setup](../../README.md#install). Install CMake, Ninja,
+Python 3.11 or later and a C++17 toolchain (Xcode Command Line Tools on macOS,
+`build-essential` on Linux, MSVC on Windows). Individual submodules may require
+additional tools. The `temporal-infra` C++ port supplies Temporal.
 
-Always `clean` before `build` — stale checkpoints are the #1 source of "my patch isn't landing" confusion. See the root `CLAUDE.md` for the full development guidelines.
-
-First-time init (clones ~1GB of upstream Node.js):
+Initialize the builder submodules from the repository root before the first build.
+The Node.js checkout alone takes about 1 GB.
 
 ```bash
 git submodule update --init --recursive packages/node-smol-builder/upstream
 ```
 
+Clean before each build to clear stale checkpoints. For a development build,
+run these commands from the repository root.
+
+```bash
+pnpm --filter node-smol-builder run clean && \
+  pnpm --filter node-smol-builder run build
+```
+
+For a production build with link-time optimization, use `--prod`.
+
+```bash
+pnpm --filter node-smol-builder run clean && \
+  pnpm --filter node-smol-builder run build --prod
+```
+
 Builds from source — no prebuilt path for this one. Depends on `lief-builder` (optional, enabled with `--with-lief`), `curl-builder` (for stub integration), and the `binject` / `binpress` / `binflate` / `bin-infra` / `build-infra` source packages, which are auto-mirrored into `additions/source-patched/src/socketsecurity/` during the prepare-external-sources step.
 
-Prereqs: `cmake`, `ninja`, `python3` (≥ 3.11), a working C++17 toolchain (Xcode CLT on macOS, `build-essential` on Linux, MSVC on Windows), plus whatever each submodule build needs. (Temporal is provided by the `temporal-infra` C++ port — no Rust toolchain required.)
-
-Output: `build/<mode>/<platform-arch>/out/Final/node` (stripped + signed on macOS). For the compressed self-extracting variant, feed this binary into `binpress`.
+The build summary prints the final executable path. The executable is named
+`node` (`node.exe` on Windows) and lives in
+`packages/node-smol-builder/build/<mode>/<platform-arch>/out/Final/node/`.
 
 ## Auditing the binary's glibc surface
 

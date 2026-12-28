@@ -1,10 +1,6 @@
 /*
- * @file Repo build lane entry. `node scripts/repo/build.mts` orchestrates what
- *   this repo can actually build TODAY, and refuses loudly to pretend about
- *   the rest.
- *   Targets:
- *
- *   - `--target base` (default) — REAL. Bakes the compile-environment image(s)
+ * @file Build the Docker compile environment from the repository root.
+ *   - `--target base` (default) bakes the compile-environment images
  *     declared in `.config/repo/socket-wheelhouse.json` `docker.prebakes` via
  *     `docker buildx build`, exactly like the prebake-publish workflow
  *     (.github/workflows/prebake-publish.yml) does on dispatch. Local default
@@ -12,12 +8,10 @@
  *     `--push` builds every declared platform and pushes to GHCR (needs a
  *     `docker login ghcr.io` with packages:write — the workflow dispatch is the
  *     canonical publisher, this flag exists for break-glass use).
- *   - `--target binary` — NOT PORTED YET. The node-smol binary build (Node source
- *     checkout + Socket patch series + builtins + SEA packaging +
- *     strip/compress) still lives in socket-btm's history; see the fail-loud
- *     message below for exactly what is missing and where the sources are.
- *     `--dry-run` prints the exact commands with their preconditions instead of
- *     running them. USAGE: node scripts/repo/build.mts [--target base|binary]
+ *   - `--target binary` directs users to the node-smol-builder workspace.
+ *     Use `--dry-run` with the base target to preview Docker commands.
+ *
+ *   node scripts/repo/build.mts [--target base|binary]
  *     [--dry-run] [--push] [--platforms linux/arm64,...]
  */
 
@@ -142,23 +136,13 @@ export function buildxArgs(
   ]
 }
 
-const BINARY_LANE_MISSING = `build.mts --target binary: no binary lane exists in this repo yet — refusing to fake one.
-  What:  the node-smol binary build (pinned Node source checkout, Socket patch
-         series, builtins/additions tree, SEA packaging, strip + compress,
-         platform artifact naming) has not been extracted into this repo.
-  Where: SocketDev/socket-btm .config/repo/node-smol-rust-extraction.json
-         marks packages/node-smol-builder and packages/npm as destined for
-         node-smol with removalStatus "removed" — the sources were dropped
-         from socket-btm (refactor(btm)!, commit 40b7e82a) before landing
-         here. The pre-drop tree is socket-btm@55f8f23a
-         packages/node-smol-builder (entry: scripts/common/shared/build.mts).
-  Saw:   this repo carries no Node source pin, no Node patch series (patches/
-         holds only a pnpm tool patch), no additions/ builtins tree, and no
-         SEA/strip/compress scripts. Only the compile-environment image
-         (--target base) is buildable today.
-  Fix:   port the builder from socket-btm@55f8f23a packages/node-smol-builder,
-         then wire this target to its entry script. Track the port before
-         cutting any GitHub release (scripts/repo/release.mts).`
+const BINARY_BUILD_GUIDE = `The root build script only builds the Docker image. It cannot run --target binary.
+  See packages/node-smol-builder/README.md for upstream submodule setup and
+  toolchain requirements (CMake, Ninja, Python 3.11+ and a C++17 compiler).
+  From the repository root, run these commands in order.
+    pnpm install
+    pnpm --filter node-smol-builder run clean
+    pnpm --filter node-smol-builder run build`
 
 interface BaseTargetOptions {
   dryRun?: boolean | undefined
@@ -285,13 +269,13 @@ export async function main(): Promise<void> {
   })
   const target = values.target
   if (target === 'binary') {
-    logger.error(BINARY_LANE_MISSING)
+    logger.error(BINARY_BUILD_GUIDE)
     process.exitCode = 1
     return
   }
   if (target !== 'base') {
     logger.error(
-      `build.mts: unknown --target ${JSON.stringify(target)} — valid targets: base, binary.`,
+      `Unknown --target ${JSON.stringify(target)}. Use base for the Docker image or binary for workspace build instructions.`,
     )
     process.exitCode = 1
     return
