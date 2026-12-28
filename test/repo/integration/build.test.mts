@@ -5,6 +5,7 @@ import process from 'node:process'
 import { spawnSync } from '@socketsecurity/lib-stable/process/spawn/child'
 import { describe, expect, it } from 'vitest'
 
+import { extractPrebakePlan } from '../../../scripts/repo/build.mts'
 import { REPO_ROOT } from '../../../scripts/repo/paths.mts'
 
 function runBuild(...args: string[]) {
@@ -23,6 +24,21 @@ function runBuild(...args: string[]) {
 }
 
 describe('repository build commands', () => {
+  it('rejects incomplete platform lists before starting a build', () => {
+    const image = { dockerfile: 'Dockerfile', name: 'fixture' }
+    for (const platforms of [[], ['linux/amd64', null], [' '], 'linux/arm64']) {
+      const plan = extractPrebakePlan({
+        docker: {
+          prebakes: {
+            prebakes: [{ ...image, platforms }],
+            registry: 'example.test',
+          },
+        },
+      })
+      expect(plan).toBe('docker.prebakes.prebakes[0] has invalid platforms')
+    }
+  })
+
   it('prints the base image plan without Docker on PATH', () => {
     const { code, output } = runBuild('--dry-run')
     expect(code).toBe(0)
