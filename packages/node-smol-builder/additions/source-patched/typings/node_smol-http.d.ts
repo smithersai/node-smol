@@ -395,6 +395,34 @@ declare module 'node:smol-http' {
    */
   export const METHODS: readonly string[]
 
+  /** Buffer one response, including redirects, up to maxBodyBytes (100 MiB by default). */
+  export function request(
+    url: string | URL,
+    options?: {
+      method?: string
+      headers?: Record<string, string | string[]>
+      body?: string | Buffer
+      timeout?: number
+      maxBodyBytes?: number
+      signal?: AbortSignal
+    },
+  ): Promise<{
+    readonly status: number
+    readonly headers: Record<string, string | string[] | undefined>
+    readonly body: string | Buffer
+    json(): unknown
+  }>
+
+  /**
+   * Opt this client into a private Undici dispatcher. Reconfiguration drains
+   * in-flight requests. Without an absolute entry script or a project install
+   * of Undici, requests keep using the native HTTP and HTTPS agents.
+   */
+  export function setPipelining(
+    depth: number,
+    options?: { connections?: number },
+  ): void
+
   // ============================================================================
   // Response Writers
   // ============================================================================
@@ -714,6 +742,8 @@ declare module 'node:smol-http' {
 
   const _default: {
     serve: typeof serve
+    request: typeof request
+    setPipelining: typeof setPipelining
     METHODS: typeof METHODS
     writeJsonResponse: typeof writeJsonResponse
     writeNotFound: typeof writeNotFound
