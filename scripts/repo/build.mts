@@ -88,9 +88,18 @@ export function extractPrebakePlan(
       return `docker.prebakes.prebakes[${i}] is missing name/dockerfile`
     }
     const rawPlatforms = entry['platforms']
-    const platforms = Array.isArray(rawPlatforms)
-      ? rawPlatforms.filter((p): p is string => typeof p === 'string')
-      : ['linux/amd64', 'linux/arm64']
+    const platforms =
+      rawPlatforms === undefined ? ['linux/amd64', 'linux/arm64'] : rawPlatforms
+    if (
+      !Array.isArray(platforms) ||
+      platforms.length === 0 ||
+      !platforms.every(
+        (p): p is string =>
+          typeof p === 'string' && p.length > 0 && p.trim() === p,
+      )
+    ) {
+      return `docker.prebakes.prebakes[${i}] has invalid platforms`
+    }
     entries.push({ dockerfile, name, platforms })
   }
   return { entries, registry }
