@@ -158,12 +158,17 @@ describe.skipIf(
     )
 
     it(
-      'should preserve stub functionality when repacking',
+      'should preserve the Node version on initial compression and repacking',
       async () => {
         // Create initial stub
         const initialStub = getStubPath('preserve-stub')
 
-        await execCommand(BINPRESS, [TEST_INPUT, '-o', initialStub])
+        const createResult = await execCommand(BINPRESS, [
+          TEST_INPUT,
+          '-o',
+          initialStub,
+        ])
+        expect(createResult.code).toBe(0)
 
         // Initial stub should be executable
         await makeExecutable(initialStub)
@@ -171,11 +176,17 @@ describe.skipIf(
 
         const initialResult = await execStub(initialStub, ['--version'])
         expect(initialResult.code).toBe(0)
+        expect(initialResult.stdout.trim()).toBe(process.version)
 
         // Recompress stub (triggers auto-repack)
         const updatedStub = getStubPath('preserve-updated')
 
-        await execCommand(BINPRESS, [initialStub, '-o', updatedStub])
+        const updateResult = await execCommand(BINPRESS, [
+          initialStub,
+          '-o',
+          updatedStub,
+        ])
+        expect(updateResult.code).toBe(0)
 
         // Updated stub should still be executable and functional
         await makeExecutable(updatedStub)
@@ -183,10 +194,7 @@ describe.skipIf(
 
         const updatedResult = await execStub(updatedStub, ['--version'])
         expect(updatedResult.code).toBe(0)
-
-        // Both should extract and run successfully (stub functionality preserved)
-        expect(initialResult.stdout).toBeTruthy()
-        expect(updatedResult.stdout).toBeTruthy()
+        expect(updatedResult.stdout.trim()).toBe(process.version)
       },
       tolerantTimeout(60_000),
     )
@@ -232,13 +240,6 @@ describe.skipIf(
       // Should fail with non-zero exit code
       expect(result.code).not.toBe(0)
       expect(result.stderr.length).toBeGreaterThan(0)
-    })
-
-    it('should handle uncompressed binary (no repack needed)', async () => {
-      // Compressing an uncompressed binary is a valid operation
-      // This is NOT a repack scenario - it's initial compression
-      // The test just verifies normal compression works
-      expect(true).toBeTruthy()
     })
 
     it('should require output path', async () => {
