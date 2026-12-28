@@ -131,6 +131,8 @@ minimumReleaseAgeExclude:
 allowBuilds:
   '@socketsecurity/sdk': false
   cpu-features: false
+  # CodeT5 smoke tests use the bundled CPU runtime, without optional GPU downloads.
+  onnxruntime-node: false
   protobufjs: false
   puppeteer: false
   ssh2: false
